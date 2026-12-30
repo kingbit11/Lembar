@@ -15,7 +15,6 @@
 </p>
 
 <p align="center">
-  <img src="docs/pustaka.jpg" width="320" alt="Pustaka Lembar dengan banner rekomendasi">
 </p>
 
 ## Apa itu Lembar?
