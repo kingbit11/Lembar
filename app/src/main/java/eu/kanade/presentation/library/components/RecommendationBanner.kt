@@ -1,5 +1,9 @@
 package eu.kanade.presentation.library.components
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -30,7 +34,11 @@ import mihon.domain.manga.model.toDomainManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.legacyLang
 
+private const val BANNER_SIZE = 5
+private const val RETRY_MILLIS = 60_000L
+
 private var cache by mutableStateOf<List<Pair<Manga, String>>>(emptyList())
+private var lastAttempt = 0L
 private val lock = Mutex()
 
 @Composable
@@ -40,7 +48,8 @@ internal fun RecommendationBanner() {
     var loading by remember { mutableStateOf(cache.isEmpty()) }
     LaunchedEffect(Unit) {
         lock.withLock {
-            if (cache.isNotEmpty()) return@withLock
+            // The banner re-enters composition on every scroll to the top, so a failed fetch must not repeat at once
+            if (cache.isNotEmpty() || System.currentTimeMillis() - lastAttempt < RETRY_MILLIS) return@withLock
             val langs = graph.sourcePreferences.enabledLanguages.get()
             val disabled = graph.sourcePreferences.disabledSources.get()
             val sources = graph.extensionManager.loadedExtensionsFlow.first()
@@ -48,15 +57,15 @@ internal fun RecommendationBanner() {
                 .flatMap { it.sources }
                 .filter { it.legacyLang in langs && it.id.toString() !in disabled }
                 .shuffled()
-                .take(5)
-            cache = coroutineScope {
+                .take(BANNER_SIZE)
+            if (sources.isEmpty()) return@withLock
+            val found = coroutineScope {
                 sources.map { source ->
                     async(Dispatchers.IO) {
                         try {
                             withTimeoutOrNull(15_000) {
-                                val found = source.getPopularManga(1).mangas.shuffled().take(2)
-                                graph.networkToLocalManga(found.map { it.toDomainManga(source.id) })
-                                    .map { it to source.name }
+                                source.getPopularManga(1).mangas.shuffled().take(BANNER_SIZE)
+                                    .map { it.toDomainManga(source.id) }
                             }.orEmpty()
                         } catch (e: CancellationException) {
                             throw e
@@ -64,8 +73,12 @@ internal fun RecommendationBanner() {
                             emptyList()
                         }
                     }
-                }.awaitAll().flatten().shuffled()
+                }.awaitAll().flatten()
             }
+            val names = sources.associate { it.id to it.name }
+            cache = graph.networkToLocalManga(found.shuffled().take(BANNER_SIZE))
+                .map { it to names[it.source].orEmpty() }
+            lastAttempt = System.currentTimeMillis()
         }
         loading = false
     }
@@ -78,40 +91,78 @@ internal fun RecommendationBanner() {
             if (!pager.isScrollInProgress) pager.animateScrollToPage((pager.currentPage + 1) % items.size)
         }
     }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(190.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (items.isEmpty()) {
-            Text(if (loading) "Mencari rekomendasi…" else "Rekomendasi belum tersedia. Periksa ekstensi dan internet.")
-        }
-        HorizontalPager(state = pager) { page ->
-            val (manga, sourceName) = items[page]
-            Box(Modifier.fillMaxSize().clickable { navigator.push(MangaRoute(manga.id)) }) {
-                AsyncImage(manga, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)))
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(
-                        manga,
-                        null,
-                        Modifier.width(108.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.Crop,
-                    )
-                    Column(Modifier.padding(start = 14.dp)) {
-                        Text("Rekomendasi", color = Color(0xFFFFC857), style = MaterialTheme.typography.labelMedium)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(200.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF4A3DA8), Color(0xFF1C1940)))),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (items.isEmpty()) {
+                Text(
+                    text = if (loading) "Mencari rekomendasi…" else "Rekomendasi belum tersedia. Periksa ekstensi dan internet.",
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            HorizontalPager(state = pager) { page ->
+                val (manga, sourceName) = items[page]
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable { navigator.push(MangaRoute(manga.id)) }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                    ) {
+                        Text("Rekomendasi", color = Color(0xFFFFB629), style = MaterialTheme.typography.labelMedium)
                         Text(
-                            manga.title,
+                            text = manga.title,
                             color = Color.White,
                             style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(sourceName, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
                     }
+                    AsyncImage(
+                        model = manga,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .width(112.dp)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(12.dp)),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+            }
+        }
+        if (items.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                repeat(items.size) { index ->
+                    val selected = index == pager.currentPage
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .size(width = if (selected) 22.dp else 7.dp, height = 7.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                    )
                 }
             }
         }

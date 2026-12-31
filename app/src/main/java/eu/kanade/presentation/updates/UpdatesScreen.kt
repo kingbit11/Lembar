@@ -66,6 +66,8 @@ fun UpdateScreen(
     onFilterClicked: () -> Unit,
     hasActiveFilters: Boolean,
 ) {
+    var expandedGroups by remember { mutableStateOf(emptySet<String>()) }
+
     BackHandler(enabled = state.selectionMode) {
         onSelectAll(false)
     }
@@ -142,6 +144,10 @@ fun UpdateScreen(
                             updatesUiItems(
                                 uiModels = state.getUiModel(timeZone),
                                 selectionMode = state.selectionMode,
+                                expandedGroups = expandedGroups,
+                                onToggleGroup = {
+                                    expandedGroups = if (it in expandedGroups) expandedGroups - it else expandedGroups + it
+                                },
                                 onUpdateSelected = onUpdateSelected,
                                 onClickCover = onClickCover,
                                 onClickUpdate = onOpenChapter,

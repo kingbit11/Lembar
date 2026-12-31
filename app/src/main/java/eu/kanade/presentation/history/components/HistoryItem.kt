@@ -1,5 +1,8 @@
 package eu.kanade.presentation.history.components
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +38,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-private val HistoryItemHeight = 96.dp
+private val HistoryItemHeight = 112.dp
 
 @Composable
 fun HistoryItem(
@@ -50,9 +53,12 @@ fun HistoryItem(
 ) {
     Row(
         modifier = modifier
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClickResume)
             .height(HistoryItemHeight)
-            .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
+            .padding(MaterialTheme.padding.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MangaCover.Book(
@@ -87,6 +93,13 @@ fun HistoryItem(
                     readAt
                 },
                 modifier = Modifier.padding(top = 4.dp),
+                style = textStyle,
+            )
+            Text(
+                text = stringResource(MR.strings.action_resume),
+                modifier = Modifier.padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
                 style = textStyle,
             )
         }

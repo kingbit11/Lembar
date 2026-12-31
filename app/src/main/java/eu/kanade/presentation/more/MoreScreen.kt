@@ -1,16 +1,26 @@
 package eu.kanade.presentation.more
 
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
-import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
@@ -50,9 +60,7 @@ fun MoreScreen(
     Scaffold { contentPadding ->
         ScrollbarLazyColumn(contentPadding = contentPadding) {
             item {
-                LogoHeader(
-                    iconPadding = PaddingValues(vertical = 32.dp),
-                )
+                LogoHeader(iconPadding = PaddingValues(top = 24.dp, bottom = 16.dp))
             }
             item {
                 SwitchPreferenceWidget(
@@ -73,121 +81,84 @@ fun MoreScreen(
                 )
             }
 
-            item { HorizontalDivider() }
-
             item {
                 val downloadQueueState = downloadQueueStateProvider()
-                TextPreferenceWidget(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer),
-                    title = stringResource(MR.strings.label_download_queue),
-                    subtitle = when (downloadQueueState) {
-                        DownloadQueueState.Stopped -> null
-                        is DownloadQueueState.Paused -> {
-                            val pending = downloadQueueState.pending
-                            if (pending == 0) {
-                                stringResource(MR.strings.paused)
-                            } else {
-                                "${stringResource(MR.strings.paused)} • ${
-                                    pluralStringResource(
-                                        MR.plurals.download_queue_summary,
-                                        count = pending,
-                                        pending,
-                                    )
-                                }"
-                            }
+                val summary = when (downloadQueueState) {
+                    DownloadQueueState.Stopped -> null
+                    is DownloadQueueState.Paused -> {
+                        val pending = downloadQueueState.pending
+                        if (pending == 0) {
+                            stringResource(MR.strings.paused)
+                        } else {
+                            "${stringResource(MR.strings.paused)} • ${
+                                pluralStringResource(
+                                    MR.plurals.download_queue_summary,
+                                    count = pending,
+                                    pending,
+                                )
+                            }"
                         }
-                        is DownloadQueueState.Downloading -> {
-                            val pending = downloadQueueState.pending
-                            pluralStringResource(MR.plurals.download_queue_summary, count = pending, pending)
-                        }
-                    },
-                    icon = MaterialSymbols.Rounded.Download,
-                    onPreferenceClick = onClickDownloadQueue,
-                )
+                    }
+                    is DownloadQueueState.Downloading -> {
+                        val pending = downloadQueueState.pending
+                        pluralStringResource(MR.plurals.download_queue_summary, count = pending, pending)
+                    }
+                }
+                MenuTileRow {
+                    MenuTile(stringResource(MR.strings.label_download_queue), MaterialSymbols.Rounded.Download, onClickDownloadQueue, summary)
+                    MenuTile(stringResource(MR.strings.categories), MaterialSymbols.AutoMirroredRounded.Label, onClickCategories)
+                }
             }
             item {
-                TextPreferenceWidget(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer),
-                    title = stringResource(MR.strings.categories),
-                    icon = MaterialSymbols.AutoMirroredRounded.Label,
-                    onPreferenceClick = onClickCategories,
-                )
+                MenuTileRow {
+                    MenuTile(stringResource(MR.strings.label_stats), MaterialSymbols.Rounded.QueryStats, onClickStats)
+                    MenuTile(stringResource(MR.strings.label_data_storage), MaterialSymbols.Rounded.Storage, onClickDataAndStorage)
+                }
             }
             item {
-                TextPreferenceWidget(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer),
-                    title = stringResource(MR.strings.label_stats),
-                    icon = MaterialSymbols.Rounded.QueryStats,
-                    onPreferenceClick = onClickStats,
-                )
+                MenuTileRow {
+                    MenuTile(stringResource(MR.strings.label_settings), MaterialSymbols.Rounded.Settings, onClickSettings)
+                    MenuTile(stringResource(MR.strings.label_support_us), MaterialSymbols.RoundedFilled.VolunteerActivism, onClickSupport)
+                }
             }
             item {
-                TextPreferenceWidget(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer),
-                    title = stringResource(MR.strings.label_data_storage),
-                    icon = MaterialSymbols.Rounded.Storage,
-                    onPreferenceClick = onClickDataAndStorage,
-                )
+                MenuTileRow {
+                    MenuTile(stringResource(MR.strings.pref_category_about), MaterialSymbols.Rounded.Info, onClickAbout)
+                    MenuTile(stringResource(MR.strings.label_help), MaterialSymbols.AutoMirroredRounded.Help, { uriHandler.openUri(Constants.URL_HELP) })
+                }
             }
+        }
+    }
+}
 
-            item { HorizontalDivider() }
+@Composable
+private fun MenuTileRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        content = content,
+    )
+}
 
-            item {
-                TextPreferenceWidget(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer),
-                    title = stringResource(MR.strings.label_settings),
-                    icon = MaterialSymbols.Rounded.Settings,
-                    onPreferenceClick = onClickSettings,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer),
-                    title = stringResource(MR.strings.label_support_us),
-                    icon = MaterialSymbols.RoundedFilled.VolunteerActivism,
-                    onPreferenceClick = onClickSupport,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer),
-                    title = stringResource(MR.strings.pref_category_about),
-                    icon = MaterialSymbols.Rounded.Info,
-                    onPreferenceClick = onClickAbout,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer),
-                    title = stringResource(MR.strings.label_help),
-                    icon = MaterialSymbols.AutoMirroredRounded.Help,
-                    onPreferenceClick = { uriHandler.openUri(Constants.URL_HELP) },
-                )
-            }
+@Composable
+private fun RowScope.MenuTile(title: String, icon: ImageVector, onClick: () -> Unit, subtitle: String? = null) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            if (subtitle != null) Text(text = subtitle, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

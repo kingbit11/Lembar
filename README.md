@@ -25,7 +25,7 @@ Lembar **tidak menyediakan komik** dan tidak membawa ekstensi atau toko ekstensi
 
 ## Fitur
 
-- **Banner rekomendasi** di Pustaka yang berganti otomatis dari ekstensi terpasang.
+- **5 rekomendasi** di Pustaka yang bisa digeser dan berganti otomatis.
 - **Pustaka** dengan kategori, pencarian, filter, dan pengurutan.
 - **Pembaruan** chapter baru dan **Riwayat** bacaan.
 - **Pembaca fleksibel**: geser ke kiri atau kanan, vertikal, dan gaya webtoon.
@@ -33,7 +33,7 @@ Lembar **tidak menyediakan komik** dan tidak membawa ekstensi atau toko ekstensi
 - **Ekstensi** (lib 1.6) dan **Sumber lokal** untuk file milikmu sendiri.
 - **WebView** bawaan untuk menyelesaikan cek robot dari situs.
 - **Cadangkan dan pulihkan** data.
-- **Tampilan baru**: tema hijau toska, daftar chapter dan ekstensi berbentuk kartu, label "Baru", dan ikon レン바르.
+- **Tampilan baru**: warna nila dan kuning, menu Lainnya berbentuk petak, daftar dan pengaturan berbentuk kartu, chapter baru digabung per judul, dan ikon レン바르.
 
 ## Menu aplikasi
 
@@ -45,19 +45,6 @@ Lembar **tidak menyediakan komik** dan tidak membawa ekstensi atau toko ekstensi
 | Jelajahi | Sumber, ekstensi, dan migrasi |
 | Lainnya | Antrean unduhan, kategori, statistik, dan pengaturan |
 
-## Memasang aplikasi
-
-1. Buka tab [Actions](https://github.com/kingbit11/Lembar/actions) (perlu login GitHub), pilih build yang bercentang hijau.
-2. Unduh **lembar-apk** di bagian **Artifacts**, lalu ekstrak.
-3. Pasang **app-arm64-v8a-debug.apk** (cocok untuk hampir semua HP baru). Kalau gagal, pakai **app-universal-debug.apk**.
-4. Izinkan "instal aplikasi tidak dikenal" jika diminta.
-
-<p align="center">
-  <img src="docs/unduhan-apk.jpg" width="320" alt="Daftar file APK hasil build">
-</p>
-
-> APK ini versi debug. Update dari build lain mungkin mengharuskan hapus aplikasi dulu, jadi buat cadangan sebelum memperbarui.
-
 ## Cara memakai
 
 1. **Pasang ekstensi** atau siapkan file lokal (lihat di bawah).
@@ -66,7 +53,7 @@ Lembar **tidak menyediakan komik** dan tidak membawa ekstensi atau toko ekstensi
 4. Ketuk chapter untuk membaca, atau unduh untuk dibaca nanti.
 5. Ketuk banner rekomendasi untuk membuka komiknya.
 
-Banner berisi sampai 10 judul dari maksimal 5 ekstensi acak, tidak menyertakan ekstensi 18+, dan baru muncul jika Pustaka sudah berisi.
+Banner berisi sampai 5 judul dari maksimal 5 ekstensi acak, tidak menyertakan ekstensi 18+, dan baru muncul jika Pustaka sudah berisi.
 
 ## Memasang ekstensi
 

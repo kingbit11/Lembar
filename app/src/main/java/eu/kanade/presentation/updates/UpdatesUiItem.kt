@@ -1,5 +1,7 @@
 package eu.kanade.presentation.updates
 
+import tachiyomi.presentation.core.i18n.pluralStringResource
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,26 +80,48 @@ internal fun UpdatesLastUpdatedHeader(
 internal fun LazyListScope.updatesUiItems(
     uiModels: List<UpdatesUiModel>,
     selectionMode: Boolean,
+    expandedGroups: Set<String>,
+    onToggleGroup: (String) -> Unit,
     onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
     onClickCover: (UpdatesItem) -> Unit,
     onClickUpdate: (UpdatesItem) -> Unit,
     onDownloadChapter: (List<UpdatesItem>, ChapterDownloadAction) -> Unit,
 ) {
+    var date = ""
+    val groups = uiModels.map { model ->
+        when (model) {
+            is UpdatesUiModel.Header -> {
+                date = model.date.toString()
+                null
+            }
+            is UpdatesUiModel.Item -> "$date-${model.item.update.mangaId}"
+        }
+    }
+    val sizes = groups.filterNotNull().groupingBy { it }.eachCount()
+    val seen = mutableSetOf<String>()
+    // A title's chapters fold under its first row. Selection shows all of them, so nothing gets picked unseen.
+    val rows = uiModels.zip(groups).mapNotNull { (model, group) ->
+        if (group == null) return@mapNotNull model to null
+        val first = seen.add(group)
+        if (!first && !selectionMode && group !in expandedGroups) return@mapNotNull null
+        model to group.takeIf { first && !selectionMode && sizes.getValue(it) > 1 }
+    }
+
     items(
-        items = uiModels,
+        items = rows,
         contentType = {
-            when (it) {
+            when (it.first) {
                 is UpdatesUiModel.Header -> "header"
                 is UpdatesUiModel.Item -> "item"
             }
         },
         key = {
-            when (it) {
-                is UpdatesUiModel.Header -> "updatesHeader-${it.hashCode()}"
-                is UpdatesUiModel.Item -> "updates-${it.item.update.mangaId}-${it.item.update.chapterId}"
+            when (val model = it.first) {
+                is UpdatesUiModel.Header -> "updatesHeader-${model.hashCode()}"
+                is UpdatesUiModel.Item -> "updates-${model.item.update.mangaId}-${model.item.update.chapterId}"
             }
         },
-    ) { item ->
+    ) { (item, group) ->
         when (item) {
             is UpdatesUiModel.Header -> {
                 ListGroupHeader(
@@ -107,34 +131,46 @@ internal fun LazyListScope.updatesUiItems(
             }
             is UpdatesUiModel.Item -> {
                 val updatesItem = item.item
-                UpdatesUiItem(
-                    modifier = Modifier.animateItem(),
-                    update = updatesItem.update,
-                    selected = updatesItem.selected,
-                    readProgress = updatesItem.update.lastPageRead
-                        .takeIf { !updatesItem.update.read && it > 0L }
-                        ?.let {
-                            stringResource(
-                                MR.strings.chapter_progress,
-                                it + 1,
-                            )
+                Column(modifier = Modifier.animateItem()) {
+                    UpdatesUiItem(
+                        modifier = Modifier,
+                        update = updatesItem.update,
+                        selected = updatesItem.selected,
+                        readProgress = updatesItem.update.lastPageRead
+                            .takeIf { !updatesItem.update.read && it > 0L }
+                            ?.let {
+                                stringResource(
+                                    MR.strings.chapter_progress,
+                                    it + 1,
+                                )
+                            },
+                        onLongClick = {
+                            onUpdateSelected(updatesItem, !updatesItem.selected, true)
                         },
-                    onLongClick = {
-                        onUpdateSelected(updatesItem, !updatesItem.selected, true)
-                    },
-                    onClick = {
-                        when {
-                            selectionMode -> onUpdateSelected(updatesItem, !updatesItem.selected, false)
-                            else -> onClickUpdate(updatesItem)
+                        onClick = {
+                            when {
+                                selectionMode -> onUpdateSelected(updatesItem, !updatesItem.selected, false)
+                                else -> onClickUpdate(updatesItem)
+                            }
+                        },
+                        onClickCover = { onClickCover(updatesItem) }.takeIf { !selectionMode },
+                        onDownloadChapter = { action: ChapterDownloadAction ->
+                            onDownloadChapter(listOf(updatesItem), action)
+                        }.takeIf { !selectionMode },
+                        downloadStateProvider = updatesItem.downloadStateProvider,
+                        downloadProgressProvider = updatesItem.downloadProgressProvider,
+                    )
+                    if (group != null) {
+                        val hidden = sizes.getValue(group) - 1
+                        TextButton(
+                            onClick = { onToggleGroup(group) },
+                            modifier = Modifier.padding(start = 64.dp),
+                        ) {
+                            val sign = if (group in expandedGroups) "−" else "+"
+                            Text("$sign ${pluralStringResource(MR.plurals.manga_num_chapters, count = hidden, hidden)}")
                         }
-                    },
-                    onClickCover = { onClickCover(updatesItem) }.takeIf { !selectionMode },
-                    onDownloadChapter = { action: ChapterDownloadAction ->
-                        onDownloadChapter(listOf(updatesItem), action)
-                    }.takeIf { !selectionMode },
-                    downloadStateProvider = updatesItem.downloadStateProvider,
-                    downloadProgressProvider = updatesItem.downloadProgressProvider,
-                )
+                    }
+                }
             }
         }
     }
